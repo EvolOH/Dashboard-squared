@@ -1,10 +1,10 @@
 [Unit]
-Description=Dashboard Launcher
+Description=Dashboard dashboard
 After=network.target
 
 [Service]
 User=evoloh-west-server1
-WorkingDirectory=/home/evoloh-west-server1/launcher
+WorkingDirectory=/home/evoloh-west-server1/Dashboard-squared
 ExecStart=/home/evoloh-west-server1/.local/bin/uv run streamlit run launcher.py --server.port 10000 --server.address 0.0.0.0 --server.headless true
 Restart=always
 RestartSec=5
