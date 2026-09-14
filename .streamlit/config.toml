@@ -1,0 +1,9 @@
+[theme]
+primaryColor = "#23b4c7"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#d3e6ed"
+textColor = "#272b2b"
+font = "sans serif"
+
+[server]
+port = 10000
