@@ -8,6 +8,7 @@ from shared.theme import SHARED_CSS
 DASHBOARDS = (
     ("Operations", "http://testingdashboard:8502"),
     ("Analysis", "http://testingdashboard:8501"),
+    ("Metrology (WIP)", "http://testingdashboard:8504"),
     ("Grafana West", "http://testingdashboard:3000"),
     ("Grafana East", "http://evoloh-east-fat1:3000/"),
 )
@@ -35,14 +36,16 @@ st.logo("misc/evologo_white.png", size="large")
 
 st.title("Dashboard²")
 
-columns = st.columns(len(DASHBOARDS))
-for column, (name, url) in zip(columns, DASHBOARDS):
-    with column:
-        with st.container(border=True):
-            st.subheader(name)
-            st.link_button(
-                f"Open {name}",
-                url,
-                type="primary",
-                use_container_width=True,
-            )
+for start in range(0, len(DASHBOARDS), 3):
+    dashboards = DASHBOARDS[start : start + 3]
+    columns = st.columns(3)
+    for column, (name, url) in zip(columns, dashboards):
+        with column:
+            with st.container(border=True):
+                st.subheader(name)
+                st.link_button(
+                    f"Open {name}",
+                    url,
+                    type="primary",
+                    use_container_width=True,
+                )
