@@ -53,6 +53,7 @@ let alertCountdown = 0;
 const hazards = [
   { name: 'stack', w: 18, h: 17 }, { name: 'leak', w: 27, h: 3 },
   { name: 'leaky stack', w: 18, h: 17 },
+  { name: 'grease', w: 36, h: 3, dripPhase: 0 },
   { name: 'glass', w: 17, h: 10 }, { name: 'wiring', w: 24, h: 7 },
   { name: 'cylinder', w: 24, h: 9 }, { name: 'cart', w: 20, h: 20 },
   { name: 'equipment cart', w: 28, h: 25 },
@@ -347,6 +348,16 @@ function drawObstacle(obstacle) {
       rect(x + w + 2, floor - 10 + drop, 2, 2, '#078495');
     }
     rect(x + w, floor - 2, Math.round(obstacle.water), 2, '#23b4c7');
+  } else if (name === 'grease') {
+    const nozzle = x + w / 2;
+    rect(nozzle - 8, 0, 16, 3, '#53606a');
+    rect(nozzle - 2, 3, 5, 5);
+    const dropY = 8 + (floor - 13) * obstacle.dripPhase ** 2;
+    rect(nozzle, dropY, 2, 4, '#6a4827');
+    rect(nozzle - 1, dropY + 2, 4, 2, '#6a4827');
+    rect(x, floor - 2, w, 2, '#443526');
+    rect(x + 4, floor - h, w - 8, 1, '#806237');
+    rect(x + 8, floor - 2, 9, 1, '#d0ac66');
   } else if (name === 'leak') {
     rect(x, floor - 2, w, 3, '#23b4c7');
     rect(x + 4, floor - 3, w - 8, 1, '#23b4c7');
@@ -467,6 +478,7 @@ function hazardWidth(obstacle) {
 function advanceObstacle(obstacle, step, startHeight, dt) {
   const startX = obstacle.x;
   obstacle.x -= step * (obstacle.speed ?? 1);
+  if (obstacle.name === 'grease') obstacle.dripPhase = (obstacle.dripPhase + dt * 1.4) % 1;
   if (obstacle.name === 'leaky stack' && obstacle.x < canvas.width) {
     const visibleTime = dt * Math.min(1, (canvas.width - obstacle.x) / (startX - obstacle.x || 1));
     obstacle.water = Math.min(maxStackSpill, obstacle.water + obstacle.leakRate * visibleTime);
