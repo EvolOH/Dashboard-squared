@@ -11,7 +11,7 @@
   h1 { font-size: clamp(24px, 5vw, 42px); margin: 0; letter-spacing: -.07em }
   canvas { width: 100%; height: auto; display: block; image-rendering: pixelated; touch-action: manipulation; cursor: pointer }
   .playfield { position: relative; overflow: hidden }
-  #flyer { position: absolute; height: auto; pointer-events: none }
+  .playfield img { position: absolute; height: auto; pointer-events: none }
   footer { border-top: 1px solid #23b4c7; padding-top: 12px; font-size: 13px }
   [hidden] { display: none !important }
   input, button { font: inherit; padding: .45em; border: 1px solid #708596 }
@@ -28,7 +28,6 @@
   <header><h1>EVOLOH Lab Run</h1><span id="score">0 m</span></header>
   <div class="playfield">
     <canvas width="380" height="110" tabindex="0" aria-label="EVOLOH Lab Run playing field. Press Space or tap to jump."></canvas>
-    <img id="flyer" alt="" hidden>
   </div>
   <footer><span>Space, ↑ or touch · hold for height</span><strong role="status" id="status">Ready</strong></footer>
   <form hidden><label>Name <input required maxlength="24"></label> <button>Save score</button></form>
@@ -41,7 +40,7 @@
 <script>
 const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d');
-const flyer = document.querySelector('#flyer');
+const playfield = canvas.parentElement;
 const score = document.querySelector('#score');
 const statusText = document.querySelector('#status');
 const ink = '#04082c', floor = 93, runnerX = 35;
@@ -65,7 +64,7 @@ for (const [color, speed] of [['aqua', 0.85], ['navy', 1.35]]) {
 }
 function nextObstacle() {
   const hazard = hazards[Math.floor(Math.random() * hazards.length)];
-  const next = { x: 380 + Math.random() * 60, ...hazard };
+  const next = { ...hazard };
   if (next.name === 'logo') {
     const overhead = Math.random() < 0.5;
     next.lift = overhead ? 28 + Math.floor(Math.random() * 15) : 3 + Math.floor(Math.random() * 4);
@@ -77,7 +76,21 @@ function nextObstacle() {
   }
   return next;
 }
-let obstacle = { x: 340, ...hazards[0] };
+let obstacles = [{ x: 340, ...hazards[0] }];
+
+function queueObstacles() {
+  let previous = obstacles[obstacles.length - 1];
+  for (;;) {
+    const width = previous.name === 'cart' ? 34 : previous.w;
+    const untilClear = (previous.x + width - runnerX) / (previous.speed ?? 1);
+    if (untilClear > 480) return;
+    const gap = 140 + Math.random() ** 1.5 * 440;
+    const next = nextObstacle();
+    next.x = runnerX + (untilClear + gap) * (next.speed ?? 1);
+    obstacles.push(next);
+    previous = next;
+  }
+}
 const form = document.querySelector('form');
 const survival = document.querySelector('#survival');
 const embedded = window.parent !== window;
@@ -240,10 +253,30 @@ function draw() {
   for (let i = 0; i < 12; i++) {
     rect(i * 37 - Math.floor(distance) % 37, floor + 4 + i % 3, 3, 1, '#acb8a8');
   }
+  for (const obstacle of obstacles) {
+    if (obstacle.x < canvas.width) drawObstacle(obstacle);
+  }
+  const y = floor - height - 24;
+  const stride = height > 0 ? 2 : Math.floor(distance / 10) % 2 * 3;
+  runner.forEach((row, j) => {
+    for (let i = 0; i < row.length; i++) {
+      if (row[i] !== ' ') rect(runnerX + i, y + j + 2, 1, 1, colors[row[i]]);
+    }
+  });
+  rect(runnerX + 2 - stride, y + 18, 4 + stride, 3);
+  rect(runnerX + 2 - stride, y + 20, 3, 4 - stride);
+  rect(runnerX + 7, y + 18, 3, 6 - (3 - stride));
+}
+
+function drawObstacle(obstacle) {
   const { x, name, w, h } = obstacle;
-  flyer.hidden = name !== 'logo';
   if (name === 'logo') {
-    if (flyer.src !== obstacle.image.src) flyer.src = obstacle.image.src;
+    if (!obstacle.flyer) {
+      obstacle.flyer = obstacle.image.cloneNode();
+      obstacle.flyer.alt = '';
+      playfield.append(obstacle.flyer);
+    }
+    const flyer = obstacle.flyer;
     flyer.style.width = (100 * w / canvas.width) + '%';
     flyer.style.left = (100 * x / canvas.width) + '%';
     flyer.style.top = (100 * (floor - obstacle.lift - h) / canvas.height) + '%';
@@ -272,7 +305,7 @@ function draw() {
     rect(x + 1, floor - 4, 4, 4);
     rect(x + 15, floor - 4, 4, 4);
     rect(x + 7, floor - 4, 2, 2, '#23b4c7');
-    rect(x + 5, floor - 1, spillWidth(), 2, '#23b4c7');
+    rect(x + 5, floor - 1, spillWidth(obstacle), 2, '#23b4c7');
   } else if (name === 'tubing') {
     for (let i = 0; i < 25; i++) {
       const rise = i < 14 ? 11 * Math.sin(Math.PI * i / 14) : 2 * Math.sin(i);
@@ -341,31 +374,14 @@ function draw() {
     rect(x + 2, floor - 2, 3, 2);
     rect(x + w - 5, floor - 2, 3, 2);
   }
-  const y = floor - height - 24;
-  const stride = height > 0 ? 2 : Math.floor(distance / 10) % 2 * 3;
-  runner.forEach((row, j) => {
-    for (let i = 0; i < row.length; i++) {
-      if (row[i] !== ' ') rect(runnerX + i, y + j + 2, 1, 1, colors[row[i]]);
-    }
-  });
-  rect(runnerX + 2 - stride, y + 18, 4 + stride, 3);
-  rect(runnerX + 2 - stride, y + 20, 3, 4 - stride);
-  rect(runnerX + 7, y + 18, 3, 6 - (3 - stride));
 }
 
-function spillWidth() {
+function spillWidth(obstacle) {
   return Math.round(10 + 19 * Math.max(0, Math.min(1, (380 - obstacle.x) / 320)));
 }
 
-function frame(now) {
-  const dt = Math.min((now - last) / 1000, 0.03);
-  last = now;
-  const step = (128 + 1.5 * distance / 130) * dt;
-  const startX = obstacle.x, startHeight = height;
-  distance += step;
-  velocity -= 550 * dt;
-  height = Math.max(0, height + velocity * dt);
-  if (height === 0) velocity = 0;
+function advanceObstacle(obstacle, step, startHeight) {
+  const startX = obstacle.x;
   obstacle.x -= step * (obstacle.speed ?? 1);
   function crosses(offset, width, low, high) {
     const travel = startX - obstacle.x;
@@ -379,11 +395,35 @@ function frame(now) {
   }
   const lift = obstacle.lift ?? 0;
   const hitsBody = crosses(0, obstacle.w, lift, lift + obstacle.h);
-  const hitsSpill = obstacle.name === 'cart' && crosses(5, spillWidth(), 0, 1);
-  if (!hitsBody && !hitsSpill && obstacle.x < -Math.max(40, obstacle.w)) obstacle = nextObstacle();
+  const hitsSpill = obstacle.name === 'cart' && crosses(5, spillWidth(obstacle), 0, 1);
+  return hitsBody || hitsSpill;
+}
+
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, 0.03);
+  last = now;
+  const step = (128 + 3 * distance / 130) * dt;
+  const startHeight = height;
+  distance += step;
+  velocity -= 550 * dt;
+  height = Math.max(0, height + velocity * dt);
+  if (height === 0) velocity = 0;
+
+  queueObstacles();
+  let hit = false;
+  for (const obstacle of obstacles) {
+    if (advanceObstacle(obstacle, step, startHeight)) hit = true;
+  }
+  obstacles = obstacles.filter(obstacle => {
+    if (obstacle.x >= -Math.max(40, obstacle.w)) return true;
+    obstacle.flyer?.remove();
+    return false;
+  });
+  if (!obstacles.length) obstacles.push({ ...nextObstacle(), x: canvas.width });
+
   score.textContent = Math.floor(distance / 10) + ' m';
   draw();
-  if (hitsBody || hitsSpill) {
+  if (hit) {
     state = 'over';
     survival.open = true;
     form.hidden = false;
@@ -400,7 +440,8 @@ function jump() {
     form.hidden = true;
     runId = Date.now().toString(36) + Math.random().toString(36).slice(2);
     height = distance = 0;
-    obstacle = { x: 340, ...hazards[0] };
+    for (const obstacle of obstacles) obstacle.flyer?.remove();
+    obstacles = [{ x: 340, ...hazards[0] }];
     statusText.textContent = '';
     last = performance.now();
     requestAnimationFrame(frame);
