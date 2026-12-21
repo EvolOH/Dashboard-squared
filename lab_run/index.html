@@ -360,19 +360,29 @@ function spillWidth() {
 function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.03);
   last = now;
-  const step = Math.min(225, 128 + distance / 130) * dt;
+  const step = (128 + 1.5 * distance / 130) * dt;
+  const startX = obstacle.x, startHeight = height;
   distance += step;
   velocity -= 550 * dt;
   height = Math.max(0, height + velocity * dt);
   if (height === 0) velocity = 0;
   obstacle.x -= step * (obstacle.speed ?? 1);
-  if (obstacle.x < -Math.max(40, obstacle.w)) obstacle = nextObstacle();
+  function crosses(offset, width, low, high) {
+    const travel = startX - obstacle.x;
+    if (!travel) return false;
+    const enter = Math.max(0, (startX + offset - runnerX - 10) / travel);
+    const exit = Math.min(1, (startX + offset + width - runnerX - 3) / travel);
+    if (enter >= exit) return false;
+    const first = startHeight + (height - startHeight) * enter;
+    const last = startHeight + (height - startHeight) * exit;
+    return Math.min(first, last) < high && Math.max(first, last) + 22 > low;
+  }
+  const lift = obstacle.lift ?? 0;
+  const hitsBody = crosses(0, obstacle.w, lift, lift + obstacle.h);
+  const hitsSpill = obstacle.name === 'cart' && crosses(5, spillWidth(), 0, 1);
+  if (!hitsBody && !hitsSpill && obstacle.x < -Math.max(40, obstacle.w)) obstacle = nextObstacle();
   score.textContent = Math.floor(distance / 10) + ' m';
   draw();
-  const hitsBody = obstacle.x < runnerX + 10 && obstacle.x + obstacle.w > runnerX + 3 && height < obstacle.h + (obstacle.lift ?? 0)
-    && height + 22 > (obstacle.lift ?? 0);
-  const hitsSpill = obstacle.name === 'cart' && obstacle.x + 5 < runnerX + 10
-    && obstacle.x + 5 + spillWidth() > runnerX + 3 && height < 1;
   if (hitsBody || hitsSpill) {
     state = 'over';
     survival.open = true;
